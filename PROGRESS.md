@@ -16,4 +16,4 @@
 - [x] 런타임 번들 패키징·전 행 검증 통과
 - [x] 비루트/read-only CPU 및 단일 A100 CUDA 컨테이너 검증 통과
 - [x] 8개 리뷰 관점 점검, 유효 finding 수정 및 재검증
-- [ ] Git application commit hash 기록
+- [x] Git application commit `163d95ea425615eedef7a2d13702615b51c07fd8` 기록

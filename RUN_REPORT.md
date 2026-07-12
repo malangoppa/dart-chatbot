@@ -7,9 +7,9 @@
 - 임베딩 모델: `intfloat/multilingual-e5-small`
 - 임베딩 revision: `614241f622f53c4eeff9890bdc4f31cfecc418b3`
 - Bedrock 모델: `us.anthropic.claude-sonnet-4-6`
-- CPU 이미지: `dart-chatbot:0.1.0-cpu`, digest `sha256:0c7f799d542318a3dbce80e0a716775d161470a2db8a0d6785f76cd6302c01bb`
-- CUDA 이미지: `dart-chatbot:0.1.0-cuda`, digest `sha256:4ff01b0b802af3ba99c3cefeb446c350e98bbfe52322ca7c274b5fb0b8a0840c`
-- Git commit: 최종 application commit 후 기록
+- CPU 이미지: `dart-chatbot:0.1.0-cpu`, digest `sha256:4c708b092044e0a6dca88f3718a57903d893eaef23c299df5faef54d5b33589a`
+- CUDA 이미지: `dart-chatbot:0.1.0-cuda`, digest `sha256:63a1139db234adea5fbc589552ffb24225bc4816bdab4500f305ca1d22050384`
+- Application commit: `163d95ea425615eedef7a2d13702615b51c07fd8`
 
 ## Fixture/오프라인
 
