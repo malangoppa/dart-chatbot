@@ -1,0 +1,402 @@
+{
+  "app_mode": "bedrock",
+  "raw_normalized_eps_checks": [
+    {
+      "stock_code": "005930",
+      "fiscal_year": 2025,
+      "account_id": "ifrs-full_BasicEarningsLossPerShare",
+      "account_name": "기본주당이익",
+      "value": "6605",
+      "matches_raw": true
+    },
+    {
+      "stock_code": "005930",
+      "fiscal_year": 2025,
+      "account_id": "ifrs-full_DilutedEarningsLossPerShare",
+      "account_name": "희석주당이익",
+      "value": "6603",
+      "matches_raw": true
+    },
+    {
+      "stock_code": "000660",
+      "fiscal_year": 2025,
+      "account_id": "ifrs-full_BasicEarningsLossPerShare",
+      "account_name": "기본주당순이익(손실)",
+      "value": "62044",
+      "matches_raw": true
+    },
+    {
+      "stock_code": "000660",
+      "fiscal_year": 2025,
+      "account_id": "ifrs-full_DilutedEarningsLossPerShare",
+      "account_name": "희석주당순이익(손실)",
+      "value": "60378",
+      "matches_raw": true
+    }
+  ],
+  "results": [
+    {
+      "question": "삼성전자의 EPS가 몇이야?",
+      "retrieval_mode": "structured_metric",
+      "companies": [
+        "005930"
+      ],
+      "source_count": 2,
+      "selected_fiscal_year": 2025,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        }
+      ],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "OpenDART 정형 재무 데이터 조회 결과입니다.\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 기본주당이익 6605 KRW\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 희석주당이익 6603 KRW\n※ 제공 정보는 투자 권유가 아닙니다."
+    },
+    {
+      "question": "삼성전자의 eps가 몇이야?",
+      "retrieval_mode": "structured_metric",
+      "companies": [
+        "005930"
+      ],
+      "source_count": 2,
+      "selected_fiscal_year": 2025,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        }
+      ],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "OpenDART 정형 재무 데이터 조회 결과입니다.\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 기본주당이익 6605 KRW\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 희석주당이익 6603 KRW\n※ 제공 정보는 투자 권유가 아닙니다."
+    },
+    {
+      "question": "삼성전자의 기본주당이익과 희석주당이익을 알려줘.",
+      "retrieval_mode": "structured_metric",
+      "companies": [
+        "005930"
+      ],
+      "source_count": 2,
+      "selected_fiscal_year": 2025,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        }
+      ],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "OpenDART 정형 재무 데이터 조회 결과입니다.\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 기본주당이익 6605 KRW\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 희석주당이익 6603 KRW\n※ 제공 정보는 투자 권유가 아닙니다."
+    },
+    {
+      "question": "삼성전자의 매출채권 회전율이 몇이야?",
+      "retrieval_mode": "structured_metric",
+      "companies": [
+        "005930"
+      ],
+      "source_count": 0,
+      "selected_fiscal_year": 2025,
+      "sources": [],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "OpenDART 정형 재무 데이터 조회 결과입니다.\n- 삼성전자: 수집된 OpenDART 정형 재무지표에서 해당 기간의 매출채권회전율을 확인할 수 없습니다.\n※ 제공 정보는 투자 권유가 아닙니다."
+    },
+    {
+      "question": "삼성전자와 SK하이닉스의 EPS를 비교해줘.",
+      "retrieval_mode": "structured_metric",
+      "companies": [
+        "005930",
+        "000660"
+      ],
+      "source_count": 4,
+      "selected_fiscal_year": 2025,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": null,
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": null,
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260317",
+          "receipt_number": "20260317000635",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260317000635"
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": null,
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260317",
+          "receipt_number": "20260317000635",
+          "source_filename": null,
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260317000635"
+        }
+      ],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "OpenDART 정형 재무 데이터 조회 결과입니다.\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 기본주당이익 6605 KRW\n- 삼성전자: 2025년 사업보고서 (2025.12), CFS 기준 희석주당이익 6603 KRW\n- SK하이닉스: 2025년 사업보고서 (2025.12), CFS 기준 기본주당이익 62044 KRW\n- SK하이닉스: 2025년 사업보고서 (2025.12), CFS 기준 희석주당이익 60378 KRW\n※ 제공 정보는 투자 권유가 아닙니다."
+    },
+    {
+      "question": "삼성전자의 주요 사업 위험을 알려줘.",
+      "retrieval_mode": "text_rag",
+      "companies": [
+        "005930"
+      ],
+      "source_count": 4,
+      "selected_fiscal_year": null,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": "2a679d3a86a47d421b82b8f6",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "분기보고서 (2024.03)",
+          "receipt_date": "20240516",
+          "receipt_number": "20240516001421",
+          "source_filename": "20240516001421.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240516001421"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "7a76aaa1ed9b7d466f4cd0b2",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2023.12)",
+          "receipt_date": "20240312",
+          "receipt_number": "20240312000736",
+          "source_filename": "20240312000736.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240312000736"
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "6ded625d01bcc883893adbb3",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "반기보고서 (2024.06)",
+          "receipt_date": "20240814",
+          "receipt_number": "20240814003284",
+          "source_filename": "20240814003284.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240814003284"
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "d9ff6ddc6156e79961fbe9e4",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "분기보고서 (2023.03)",
+          "receipt_date": "20230515",
+          "receipt_number": "20230515002335",
+          "source_filename": "20230515002335.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230515002335"
+        }
+      ],
+      "cited_source_count": 4,
+      "has_source_citations": true,
+      "answer": "## 삼성전자(005930) 주요 사업 위험 요소\n\n제공된 공시 문맥([S1]~[S4])에는 보고서의 **목차 정보만** 포함되어 있으며, 위험 요소의 구체적인 내용(본문 텍스트)은 포함되어 있지 않습니다.\n\n다만, 목차를 통해 위험 관련 항목의 **구조**는 확인할 수 있습니다.\n\n---\n\n### 📋 공시에서 확인 가능한 위험 관련 목차 항목\n\n| 보고서 | 관련 목차 항목 | 페이지 |\n|--------|--------------|--------|\n| 사업보고서 (2023.12) | II-5. 위험관리 및 파생거래 | 39p | [S2] |\n| 반기보고서 (2024.06) | II-5. 위험관리 및 파생거래 | 34p | [S3] |\n| 분기보고서 (2024.03) | II-5. 위험관리 및 파생거래 | 18p | [S1] |\n| 분기보고서 (2023.03) | II-5. 위험관리 및 파생거래 | 17p | [S4] |\n\n---\n\n### ⚠️ 확인 불가 안내\n\n제공된 문맥에는 위험 요소의 **구체적인 내용(본문)**이 포함되어 있지 않아, 실제 기재된 위험 요소의 세부 내용은 **확인할 수 없습니다.**\n\n---\n\n### 📌 직접 확인 방법\n\n아래 링크에서 사업보고서 원문을 직접 확인하시기 바랍니다:\n- **사업보고서 (2023.12)**: [DART 원문 링크](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240312000736) [S2]\n- **반기보고서 (2024.06)**: [DART 원문 링크](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240814003284) [S3]\n\n---\n\n> **일반 설명**: 통상적으로 반도체·전자 기업의 사업보고서에는 ① 경기 변동 위험, ② 환율·금리 위험, ③ 기술 경쟁 위험, ④ 지정학적 리스크, ⑤ 공급망 위험 등이 기재되나, 이는 일반적 설명이며 삼성전자 공시 본문으로 확인된 내용이 아닙니다.\n\n---\n\n> 🔔 **본 내용은 투자 권유가 아니며, 투자 판단은 본인 책임 하에 이루어져야 합니다.**"
+    },
+    {
+      "question": "삼성전자와 SK하이닉스의 연구개발 관련 내용을 비교해줘.",
+      "retrieval_mode": "text_rag",
+      "companies": [
+        "005930",
+        "000660"
+      ],
+      "source_count": 8,
+      "selected_fiscal_year": null,
+      "sources": [
+        {
+          "source_id": "S1",
+          "chunk_id": "13932ee624c798ebd6b83df5",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "분기보고서 (2023.03)",
+          "receipt_date": "20230515",
+          "receipt_number": "20230515002335",
+          "source_filename": "20230515002335.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230515002335"
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "83492e892778c5e39d35ddb3",
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "반기보고서 (2024.06)",
+          "receipt_date": "20240814",
+          "receipt_number": "20240814001887",
+          "source_filename": "20240814001887.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240814001887"
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "7012d237fcd004d1cb11e9ac",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "사업보고서 (2025.12)",
+          "receipt_date": "20260310",
+          "receipt_number": "20260310002820",
+          "source_filename": "20260310002820.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "293c3ced22353c25aa34f488",
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "분기보고서 (2024.03)",
+          "receipt_date": "20240516",
+          "receipt_number": "20240516001638",
+          "source_filename": "20240516001638.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240516001638"
+        },
+        {
+          "source_id": "S5",
+          "chunk_id": "45cc87fe93145bdca64f70ef",
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "분기보고서 (2025.09)",
+          "receipt_date": "20251114",
+          "receipt_number": "20251114001805",
+          "source_filename": "20251114001805.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251114001805"
+        },
+        {
+          "source_id": "S6",
+          "chunk_id": "b550713565910fcf7e8c2ddc",
+          "corp_name": "SK하이닉스",
+          "stock_code": "000660",
+          "report_name": "분기보고서 (2025.03)",
+          "receipt_date": "20250515",
+          "receipt_number": "20250515002103",
+          "source_filename": "20250515002103.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250515002103"
+        },
+        {
+          "source_id": "S7",
+          "chunk_id": "f37792aefadb19d6dfab971e",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "분기보고서 (2024.03)",
+          "receipt_date": "20240516",
+          "receipt_number": "20240516001421",
+          "source_filename": "20240516001421.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20240516001421"
+        },
+        {
+          "source_id": "S8",
+          "chunk_id": "6aaeceff801462999bcd8274",
+          "corp_name": "삼성전자",
+          "stock_code": "005930",
+          "report_name": "분기보고서 (2025.03)",
+          "receipt_date": "20250515",
+          "receipt_number": "20250515001922",
+          "source_filename": "20250515001922.xml",
+          "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250515001922"
+        }
+      ],
+      "cited_source_count": 5,
+      "has_source_citations": true,
+      "answer": "# 삼성전자 vs SK하이닉스 R&D 비교 분석\n\n---\n\n## 1. 연구개발비용 비교\n\n### 삼성전자 (005930)\n\n| 기간 | R&D비용 총계 | 매출액 대비 비율 |\n|------|------------|--------------|\n| 2023년 1분기 (제55기 1Q) | 6조 5,790억원 (6,579,002백만원) | 10.3% |\n| 2023년 연간 (제55기) | 28조 3,528억원 (28,352,769백만원) | 10.9% |\n| 2024년 1분기 (제55기 1Q 누계) | 7조 8,200억원 (7,820,040백만원) | 10.9% |\n| 2024년 연간 (제56기) | 35조 215억원 (35,021,531백만원) | 11.6% |\n| 2025년 1분기 (제57기 1Q) | 9조 327억원 (9,032,741백만원) | 11.4% |\n| **2025년 연간 (제57기)** | **37조 7,548억원 (37,754,815백만원)** | **11.3%** |\n\n[S1][S3][S7][S8]\n\n> ※ 삼성전자는 전 기간 R&D비를 전액 비용 처리(개발비 자산화 없음, 2025년 기준)\n\n---\n\n### SK하이닉스 (000660)\n\n| 기간 | R&D비용 총계 | 매출액 대비 비율 |\n|------|------------|--------------|\n| 2022년 연간 | 4조 9,053억원 (4,905,334백만원) | 11.0% |\n| 2023년 연간 | 4조 1,884억원 (4,188,404백만원) | 12.8% |\n| 2024년 1분기 | 1조 1,090억원 (1,109,007백만원) | 8.9% |\n\n[S4]\n\n> ※ SK하이닉스는 R&D비 일부를 개발비(무형자산)로 자산화\n> - 2024년 1분기: 비용 처리 1조 285억원 + 자산화 804억원\n> - 2023년 연간: 비용 처리 3조 8,379억원 + 자산화 3,505억원\n\n---\n\n### 규모 비교 요약\n\n- **절대 금액**: 삼성전자가 압도적으로 큼 (2023년 기준 삼성전자 약 28.4조원 vs SK하이닉스 약 4.2조원, 약 6.8배 차이)\n- **매출 대비 비율**: 두 회사 모두 10~13% 수준으로 유사한 R&D 집중도를 보임\n\n---\n\n## 2. 연구개발 조직 비교\n\n### 삼성전자\n- **3단계 체계** 운영 [S3][S7][S8]:\n  1. **사업부 개발팀**: 1~2년 내 상품화 기술 개발\n  2. **Samsung Research, 반도체연구소 등 부문 연구소**: 3~5년 내 중장기 미래 기술\n  3. **SAIT(종합연구소)**: 미래 성장엔진 핵심 요소 기술 선행 개발\n- **해외 연구소**: 미국(SRA, SFI), 우크라이나, 러시아, 일본, 중국(5개), 인도(2개), 방글라데시, 이스라엘(2개) 등 다수 국가 운영 [S3][S8]\n\n### SK하이닉스\n- 공시 문맥에서 연구개발 조직 구조에 대한 상세 내용은 확인할 수 없음\n- 해외 연구개발 법인으로는 대만(반도체 연구개발), 폴란드(반도체 연구개발), 미국(NAND 제품"
+    },
+    {
+      "question": "유상증자가 뭐야?",
+      "retrieval_mode": "general",
+      "companies": [],
+      "source_count": 0,
+      "selected_fiscal_year": null,
+      "sources": [],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "# 유상증자(有償增資)란?\n\n## 기본 개념\n기업이 **새로운 주식을 발행**하고, 투자자로부터 **돈을 받고** 그 주식을 파는 방식으로 **자본금을 늘리는 것**입니다.\n\n---\n\n## 쉽게 비유하면\n> 피자 가게 주인이 가게를 키우려고\n> 새 지분증서를 만들어 투자자에게 팔아 돈을 모으는 것\n\n---\n\n## 주요 방식\n\n| 방식 | 설명 |\n|------|------|\n| **주주배정** | 기존 주주에게 먼저 살 기회 부여 |\n| **일반공모** | 불특정 다수에게 공개 모집 |\n| **제3자배정** | 특정인(기관·전략적 투자자)에게 배정 |\n\n---\n\n## 주가에 미치는 영향\n- 주식 수가 늘어나므로 **기존 주주의 지분율 희석** 📉\n- 단기적으로 주가 하락 압력이 생기는 경우가 많음\n- 단, 조달한 자금을 **좋은 곳에 쓰면** 장기적으로 긍정적일 수도 있음\n\n---\n\n## 무상증자와 차이\n- **유상증자** → 돈 받고 주식 발행 💰\n- **무상증자** → 돈 없이 주식 나눠줌 (자본 재분류)\n\n---\n\n> ⚠️ **투자 권유가 아닙니다.** 실제 투자 결정은 전문가와 상담하세요.\n\n궁금한 점 있으면 더 물어보세요! 😊"
+    },
+    {
+      "question": "영업이익과 순이익의 차이가 뭐야?",
+      "retrieval_mode": "general",
+      "companies": [],
+      "source_count": 0,
+      "selected_fiscal_year": null,
+      "sources": [],
+      "cited_source_count": null,
+      "has_source_citations": null,
+      "answer": "# 영업이익 vs 순이익 차이\n\n## 간단 요약\n> **영업이익** = 본업으로 번 돈\n> **순이익** = 최종적으로 남은 돈\n\n---\n\n## 계산 구조로 보기\n\n```\n매출액\n - 매출원가\n─────────────\n = 매출총이익 (gross profit)\n - 판매비·관리비\n─────────────\n = 영업이익 ✅ ← 본업 성과\n + 영업외수익 (이자수익, 배당금 등)\n - 영업외비용 (이자비용 등)\n─────────────\n = 세전이익\n - 법인세\n─────────────\n = 순이익 ✅ ← 최종 성과\n```\n\n---\n\n## 핵심 차이점\n\n| 구분 | 영업이익 | 순이익 |\n|------|---------|--------|\n| 의미 | 본업 경쟁력 | 전체 수익성 |\n| 포함 항목 | 본업 수익·비용만 | 금융손익, 세금 등 포함 |\n| 활용 | 사업 자체 평가 | 주주 귀속 이익 평가 |\n\n---\n\n## 실생활 예시\n- 치킨집이 **치킨 팔아 100만원** 남겼지만 → **영업이익**\n- 대출 이자 20만원 내고, 세금 10만원 내면 → **순이익 70만원**\n\n---\n\n> ⚠️ 본 설명은 일반적인 회계 개념이며, **투자 권유가 아닙니다.**"
+    }
+  ]
+}

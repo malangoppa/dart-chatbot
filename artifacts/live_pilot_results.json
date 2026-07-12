@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "fixture": false,
+  "opendart": true,
+  "bedrock": true,
+  "companies": ["005930", "000660"],
+  "fiscal_year": 2025,
+  "filings_selected": 8,
+  "filings_downloaded": 8,
+  "download_failures": 0,
+  "unparsed_report_names": 0,
+  "structured_accounts": 3029,
+  "structured_ratios": 528,
+  "parsed_chunks": 2589,
+  "parse_failures": 0,
+  "retrieval_company_coverage": ["000660", "005930"],
+  "eps_raw_normalized_match": true,
+  "receivables_turnover_behavior": "missing_abstention",
+  "bedrock_model": "us.anthropic.claude-sonnet-4-6",
+  "bedrock_converse": "passed"
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenDART 공시 챗봇</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="chat-panel" aria-labelledby="title">
+      <header>
+        <div><p class="eyebrow">LOCAL DART + BEDROCK</p><h1 id="title">공시를 근거로 답하는 금융 챗봇</h1></div>
+        <span id="mode" class="mode">연결 중</span>
+      </header>
+      <div id="transcript" class="transcript" aria-live="polite">
+        <div class="message assistant"><p>회사명과 질문을 입력해 보세요. 예: “삼성전자와 SK하이닉스의 EPS를 비교해줘.”</p></div>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <form id="chat-form">
+        <label for="question" class="sr-only">질문</label>
+        <textarea id="question" maxlength="8000" rows="2" placeholder="OpenDART 공시에 대해 질문하세요" required></textarea>
+        <button id="send" type="submit">보내기</button>
+      </form>
+      <p class="notice">이 서비스는 투자 권유가 아니며, 중요한 판단 전 원문 공시를 확인하세요.</p>
+    </section>
+    <aside>
+      <h2>지원 회사</h2>
+      <p class="muted">49개 회사의 로컬 수집 데이터만 회사 사실의 근거로 사용합니다.</p>
+      <div id="companies" class="companies"></div>
+      <section id="sources-section" hidden><h2>답변 출처</h2><div id="sources" class="sources"></div></section>
+    </aside>
+  </main>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

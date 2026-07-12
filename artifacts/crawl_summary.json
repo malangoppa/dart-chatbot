@@ -1,0 +1,37 @@
+{
+  "selected": 588,
+  "downloaded_or_resumed": 582,
+  "failures": [
+    {
+      "receipt_number": "20231115000333",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    },
+    {
+      "receipt_number": "20240514001522",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    },
+    {
+      "receipt_number": "20250318001303",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    },
+    {
+      "receipt_number": "20260313001226",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    },
+    {
+      "receipt_number": "20260319000633",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    },
+    {
+      "receipt_number": "20260619000667",
+      "error_type": "OpenDartError",
+      "message": "OpenDART ZIP 응답이 손상되었거나 API 오류 응답입니다 (<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><result><status>014</status><message>파일이 존재하지 않습니다.</message></re)"
+    }
+  ],
+  "unparsed_report_names": 0
+}

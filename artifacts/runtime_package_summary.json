@@ -1,0 +1,13 @@
+{
+  "release_dir": "releases/dart-runtime-2023-2025-v1",
+  "runtime_data_dir": "releases/dart-runtime-2023-2025-v1/runtime-data",
+  "archive_path": "releases/dart-runtime-2023-2025-v1.tar.gz",
+  "file_count": 1327,
+  "total_bytes": 1272573902,
+  "dataset_version": "dart-2023-2025-v1",
+  "validation_ok": true,
+  "checksums_checked": 1326,
+  "company_count": 49,
+  "index_count": 49,
+  "chunk_count": 201344
+}

@@ -1,0 +1,17 @@
+{
+  "status": "generated",
+  "dataset_version": "dart-2023-2025-v1",
+  "supported_companies": 49,
+  "filings_downloaded": 582,
+  "filing_type_counts": {"annual": 143, "half": 147, "quarter": 292},
+  "missing_original_documents": 6,
+  "extracted_files": 778,
+  "rag_eligible_files": 778,
+  "parse_success_files": 778,
+  "parse_failures": 0,
+  "normalized_financial_accounts": 228263,
+  "normalized_financial_ratios": 29460,
+  "chunk_count": 201344,
+  "index_count": 49,
+  "build_data_size": "5.5G"
+}

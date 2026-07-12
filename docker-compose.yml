@@ -1,0 +1,41 @@
+services:
+  api:
+    build:
+      context: .
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    image: dart-chatbot:0.1.0-cpu
+    environment:
+      APP_MODE: ${APP_MODE:-mock}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      AWS_REGION: ${AWS_REGION:-}
+      AWS_PROFILE: ${AWS_PROFILE:-}
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:-}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-}
+      BEDROCK_ROUTER_MODEL_ID: ${BEDROCK_ROUTER_MODEL_ID:-}
+      BEDROCK_ANSWER_MODEL_ID: ${BEDROCK_ANSWER_MODEL_ID:-}
+      BEDROCK_MAX_TOKENS: ${BEDROCK_MAX_TOKENS:-1200}
+      RUNTIME_DATA_DIR: /app/runtime-data
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-small}
+      EMBEDDING_MODEL_REVISION: ${EMBEDDING_MODEL_REVISION:-614241f622f53c4eeff9890bdc4f31cfecc418b3}
+      EMBEDDING_DEVICE: ${EMBEDDING_DEVICE:-cpu}
+      HF_HOME: /model-cache
+      MODEL_CACHE_DIR: /model-cache
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ${RUNTIME_DATA_HOST_PATH:-./runtime-data}:/app/runtime-data:ro
+      - ${MODEL_CACHE_VOLUME:-model-cache}:/model-cache
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  model-cache:
