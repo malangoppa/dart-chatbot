@@ -1,5 +1,7 @@
 # 한국어 OpenDART RAG 챗봇 MVP
 
+팀원이 프로젝트 결과를 이해하고 mock/실데이터 실행과 서비스 배포까지 따라 하려면 **[팀 공유·실행·배포 가이드](docs/TEAM_HANDOFF.md)**를 먼저 읽는다. 이 문서에는 실제 테스트 질문·결과 검증, 약 1.27GB runtime data의 별도 전달 방법, AWS 권한 설정, 비전공자용 용어 설명이 포함되어 있다.
+
 OpenDART에서 개발 서버가 미리 수집한 공시와 정형 재무 데이터만으로 회사 질문에 답하는 FastAPI 챗봇이다. 일반 금융 용어는 Amazon Bedrock의 모델 지식을 사용하고, 웹 검색은 하지 않는다. EPS와 매출채권회전율 같은 지원 지표는 LLM이 아니라 로컬 정형 데이터에서 결정적으로 조회한다. 투자 자문 서비스가 아니다.
 
 ## 요청 처리 구조
@@ -28,7 +30,6 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
 cp .env.example .env
-python -m dart_chat.cli build-fixtures
 APP_MODE=mock uvicorn dart_chat.api:app --host 0.0.0.0 --port 8000
 ```
 
@@ -43,6 +44,7 @@ curl -fsS -X POST http://localhost:8000/api/chat \
 ```
 
 mock 응답은 삼성전자·SK하이닉스 픽스처임을 명시하며 OpenDART와 Bedrock을 호출하지 않는다.
+mock API는 코드 내부의 결정적 fixture를 사용하므로 `build-fixtures`가 필요 없다. 별도 fixture build data를 만들 때만 실제 데이터와 격리된 `BUILD_DATA_DIR=/tmp/dart-chat-fixtures python -m dart_chat.cli build-fixtures`를 사용한다.
 
 ## 설정
 
