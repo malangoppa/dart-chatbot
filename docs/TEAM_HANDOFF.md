@@ -350,7 +350,7 @@ AWS 계정, DART API 키, GPU, 실제 데이터는 필요 없다. 시스템 Pyth
 ### 5.2 코드 받기와 설치
 
 ```bash
-git clone https://github.com/sumin-statqt/DartChatbot.git
+git clone https://github.com/malangoppa/DartChatbot.git
 cd DartChatbot
 git checkout v0.1.0
 python3.11 -m venv .venv
@@ -428,11 +428,11 @@ ruff check .
 개발 서버 기준 위치:
 
 ```text
-/data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1/
+/data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1/
 ├── runtime-data/                              약 1.27GB
 └── ...
 
-/data1/zxcv581/project/dart/releases/
+/data1/<USER>/project/dart/releases/
 └── dart-runtime-2023-2025-v1.tar.gz          약 423MB
 ```
 
@@ -585,7 +585,7 @@ dart-runtime-2023-2025-v1.tar.gz   약 423MB
 결론부터 말하면 다음 개발 서버 디렉터리의 **내용 전체**를 내려받으면 실제 서비스 데이터로 사용할 수 있다.
 
 ```text
-/data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1/runtime-data/
+/data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1/runtime-data/
 ```
 
 `runtime-data/` 아래의 일부 회사나 일부 파일만 선택하지 말고 디렉터리 전체를 그대로 유지해야 한다. 내부 파일 간 순서와 checksum이 맞아야 하기 때문이다. 이 디렉터리만으로 서비스 실행은 가능하지만, 전달용 manifest와 archive checksum까지 보존하려면 상위 `dart-runtime-2023-2025-v1/` release 전체를 받는 것이 더 좋다.
@@ -598,9 +598,9 @@ dart-runtime-2023-2025-v1.tar.gz   약 423MB
 cd "$HOME/DartChatbot"
 mkdir -p incoming releases
 
-scp <USER>@<DEVELOPMENT_SERVER>:/data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1.tar.gz \
+scp <USER>@<DEVELOPMENT_SERVER>:/data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1.tar.gz \
   incoming/
-scp <USER>@<DEVELOPMENT_SERVER>:/data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1.tar.gz.sha256 \
+scp <USER>@<DEVELOPMENT_SERVER>:/data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1.tar.gz.sha256 \
   incoming/
 
 cd incoming
@@ -638,7 +638,7 @@ archive 대신 디렉터리를 직접 받을 수도 있다. 중단 후 재개와
 mkdir -p releases/dart-runtime-2023-2025-v1/runtime-data
 
 rsync -avh --progress --partial \
-  <USER>@<DEVELOPMENT_SERVER>:/data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1/runtime-data/ \
+  <USER>@<DEVELOPMENT_SERVER>:/data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1/runtime-data/ \
   releases/dart-runtime-2023-2025-v1/runtime-data/
 ```
 
@@ -703,7 +703,7 @@ curl -fsS http://localhost:8000/api/health
 
 ```bash
 rsync -avh --progress \
-  /data1/zxcv581/project/dart/releases/dart-runtime-2023-2025-v1/ \
+  /data1/<USER>/project/dart/releases/dart-runtime-2023-2025-v1/ \
   user@service-server:/srv/dart-chatbot/releases/dart-runtime-2023-2025-v1/
 ```
 

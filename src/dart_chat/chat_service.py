@@ -185,7 +185,6 @@ class ChatService:
                     }
                 )
                 sources.append(SourceRef(source_id=f"S{len(sources) + 1}", **source_data))
-        lines.append("※ 제공 정보는 투자 권유가 아닙니다.")
         return ChatResponse(
             answer="\n".join(lines),
             use_dart=True,
@@ -202,7 +201,7 @@ class ChatService:
             return ChatResponse(
                 answer=(
                     "[모의 응답] 일반 금융 용어에 대한 설명입니다. 실제 Bedrock 모드에서는 "
-                    "모델이 한국어로 설명합니다.\n※ 제공 정보는 투자 권유가 아닙니다."
+                    "모델이 한국어로 설명합니다."
                 ),
                 use_dart=False,
                 retrieval_mode="general",
@@ -292,19 +291,13 @@ class ChatService:
             self._source_from_chunk(chunk, f"S{index}") for index, chunk in enumerate(chunks, 1)
         ]
         if not chunks:
-            answer = (
-                "수집된 OpenDART 공시 문맥에서 질문에 답할 근거를 찾지 못했습니다.\n"
-                "※ 제공 정보는 투자 권유가 아닙니다."
-            )
+            answer = "수집된 OpenDART 공시 문맥에서 질문에 답할 근거를 찾지 못했습니다."
         elif self.mock:
             facts = "\n".join(
                 f"- {source.corp_name}: 모의 공시 문맥을 확인했습니다. [{source.source_id}]"
                 for source in sources
             )
-            answer = (
-                f"[모의 응답]\n{facts}\n"
-                "※ 실제 회사 사실이 아니며, 제공 정보는 투자 권유가 아닙니다."
-            )
+            answer = f"[모의 응답]\n{facts}\n※ 실제 회사 사실이 아닙니다."
         else:
             if self.bedrock is None:
                 raise BedrockError("Bedrock 클라이언트가 구성되지 않았습니다.")

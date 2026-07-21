@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>챗봇 위젯 데모</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; }
+  .page { max-width: 760px; margin: 0 auto; padding: 40px 20px 120px; }
+  h1 { margin-bottom: 4px; }
+  p.lead { color: #6b7280; margin-top: 0; }
+  .slot { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 12px; margin-top: 24px; }
+  .slot h2 { font-size: 14px; color: #6b7280; margin: 0 0 10px; }
+  #chatbot-area { height: 520px; }
+</style>
+<link rel="stylesheet" href="chatbot-widget.css">
+</head>
+<body>
+
+<div class="page">
+  <h1>DiscloseAI (데모)</h1>
+  <p class="lead">이 페이지는 팀 홈페이지를 흉내 낸 것입니다. 위젯이 어떻게 붙는지 확인하는 용도입니다.</p>
+
+  <p>아래 점선 상자는 <b>지정한 자리에 넣는 방식(inline)</b> 예시입니다.<br>
+     화면 우측 하단의 동그란 버튼은 <b>떠 있는 방식(floating)</b> 예시입니다.</p>
+
+  <div class="slot">
+    <h2>inline 모드 — DartChat.mount("#chatbot-area")</h2>
+    <div id="chatbot-area"></div>
+  </div>
+</div>
+
+<script src="chatbot-widget.js"></script>
+<script>
+  // 방식 1: 지정한 자리에 채워 넣기
+  DartChat.mount("#chatbot-area");
+
+  // 방식 2: 우측 하단에 떠 있는 버튼
+  DartChat.mount();
+</script>
+
+</body>
+</html>

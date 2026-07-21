@@ -150,7 +150,7 @@ def create_app(settings: Settings | None = None, service: ChatService | None = N
         allow_origins=configured.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "ngrok-skip-browser-warning"],
     )
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=MAX_REQUEST_BYTES)
 
