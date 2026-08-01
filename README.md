@@ -1,149 +1,228 @@
-# 한국어 OpenDART RAG 챗봇 MVP
+# DART Chatbot — 한국어 OpenDART 공시 기반 RAG 챗봇
 
-팀원이 프로젝트 결과를 이해하고 mock/실데이터 실행과 서비스 배포까지 따라 하려면 **[팀 공유·실행·배포 가이드](docs/TEAM_HANDOFF.md)**를 먼저 읽는다. 이 문서에는 실제 테스트 질문·결과 검증, 약 1.27GB runtime data의 별도 전달 방법, AWS 권한 설정, 비전공자용 용어 설명이 포함되어 있다.
+금융감독원 **OpenDART** 전자공시를 근거로, 국내 상장사의 재무·공시 질문에 한국어로 답하는 RAG(Retrieval-Augmented Generation) 챗봇입니다. 수치는 지어내지 않고 정형 데이터에서 직접 조회하며, 서술형 답변은 실제 공시 원문을 근거로 생성합니다.
 
-OpenDART에서 개발 서버가 미리 수집한 공시와 정형 재무 데이터만으로 회사 질문에 답하는 FastAPI 챗봇이다. 일반 금융 용어는 Amazon Bedrock의 모델 지식을 사용하고, 웹 검색은 하지 않는다. EPS와 매출채권회전율 같은 지원 지표는 LLM이 아니라 로컬 정형 데이터에서 결정적으로 조회한다. 투자 자문 서비스가 아니다.
+> **핵심 설계 원칙:** 재무 수치는 LLM이 생성하지 않는다. EPS 같은 값은 로컬 정형 데이터에서 결정적으로 조회하고, LLM은 근거가 확보된 서술에만 사용한다. — 회계 도메인에서 환각(hallucination)을 통제하기 위한 선택입니다.
 
-## 요청 처리 구조
+---
 
-`POST /api/chat` 요청은 먼저 종목코드·회사 별칭·지표·연도를 해석한다.
+## 목차
 
-- `structured_metric`: EPS와 매출채권회전율을 OpenDART 정형 JSONL에서 조회한다. CFS를 우선하고 없을 때만 OFS를 표시해 사용한다.
-- `text_rag`: 회사별 NumPy 인덱스에서 공시 청크를 검색하고 Bedrock에 출처 라벨과 함께 제공한다. 문맥에 없는 회사 사실은 답하지 않는다.
-- `general`: 유상증자나 영업이익 같은 일반 개념을 DART 검색 없이 Bedrock이 설명한다.
-- `clarification`: 회사가 모호하거나 최대 비교 회사 수를 넘으면 범위를 다시 묻는다.
+- [주요 특징](#주요-특징)
+- [아키텍처](#아키텍처)
+- [4가지 응답 경로](#4가지-응답-경로)
+- [프로젝트 구조](#프로젝트-구조)
+- [빠른 시작](#빠른-시작)
+- [API](#api)
+- [기술 스택](#기술-스택)
+- [데이터셋](#데이터셋)
+- [개발 노트](#개발-노트)
+- [한계와 향후 계획](#한계와-향후-계획)
 
-혼합 질문은 공시로 확인한 사실과 일반 설명을 분리한다. 다중 회사 질문은 각 회사에서 독립적으로 검색/조회하여 누락을 숨기지 않는다. 자세한 흐름은 [아키텍처](docs/architecture.md)에 있다.
+---
 
-## 빌드 서버와 서비스 서버
+## 주요 특징
 
-빌드 서버는 corpCode 확인, 2023~2025년 최종 사업·반기·1/3분기보고서 수집, 원본 ZIP의 모든 첨부 보존과 안전한 추출, 읽기 쉬운 XML/HTML/TXT 파싱, 정형 계정/지표 수집, 청킹·임베딩·평가·패키징을 수행한다. PDF, HWP/HWPX, 이미지, 스프레드시트와 중첩 압축은 보존하되 RAG 색인에는 넣지 않는다.
+- **수치 무결성** — EPS, 매출채권회전율 등 지원 지표는 LLM이 아니라 OpenDART 정형 데이터(XBRL)에서 직접 조회합니다. 데이터가 없으면 값을 추정하지 않고 명시적으로 보류합니다. 기본/희석 EPS를 구분하고, 연결(CFS) 기준을 우선하며 없을 때만 개별(OFS)로 대체합니다.
+- **LLM 라우팅** — 라우터가 질의를 분석해 공시 데이터가 필요한 회사별 질문과 일반 금융 개념 질문을 구분하고, 지원 회사만 대상으로 삼습니다.
+- **근거 기반 서술** — 회사별 벡터 인덱스에서 공시 청크를 검색하고, 원문을 근거로만 답합니다. 문맥에 없는 사실은 답하지 않습니다.
+- **이식성** — 임베딩은 정규화된 NumPy `float32` 배열이라 GPU에서 만든 인덱스를 CPU 서버에서 그대로 읽을 수 있습니다.
+- **Stateless API** — FastAPI 기반. 대화 맥락은 클라이언트가 관리하고 매 요청에 함께 전송합니다.
 
-서비스 서버는 패키지된 데이터만 읽고 API, 정형 조회, 질의 임베딩, NumPy 검색, Bedrock 호출만 수행한다. 원본 ZIP, 추출 파일, DART 키, 재파싱과 재색인은 필요 없다. 임베딩은 정규화된 NumPy `float32`이므로 A6000에서 만든 인덱스를 A100이나 CPU에서 읽을 수 있다. 개발과 서비스 모두 한 GPU면 충분하고 CPU fallback을 지원한다.
+---
 
-## 빠른 시작: mock
+## 아키텍처
 
-Python 3.11 이상을 사용한다. 일반 테스트는 네트워크, GPU, DART/AWS 자격 증명, Hugging Face 다운로드를 요구하지 않는다.
+이 프로젝트는 **빌드(수집·색인)** 와 **서빙(질의응답)** 을 분리합니다. 무거운 수집·임베딩은 빌드 단계에서 한 번만 수행하고, 서빙은 완성된 데이터 번들만 읽어 가볍게 동작합니다.
+
+```
+[빌드 서버]  OpenDART 수집 → 파싱 → 청킹 → 임베딩 → 인덱스/정형 데이터 번들
+                                                          │ (읽기 전용)
+                                                          ▼
+[서빙 서버]  질문 → 라우팅 → 정형 조회 or 벡터 검색 → Amazon Bedrock 답변 생성
+```
+
+**질의 처리 흐름:**
+
+```
+사용자 질문 (POST /api/chat)
+    │
+    ▼
+회사·종목코드·지표·연도 결정적 해석
+    │
+    ▼
+LLM 라우터 + 규칙 기반 분기
+    │
+    ├─ 지원 지표(EPS 등) → 정형 데이터 직접 조회 (LLM 미사용)
+    ├─ 회사별 서술 질문   → 벡터 검색 → 원문 근거로 Bedrock 답변
+    ├─ 일반 개념          → Bedrock 지식으로 설명 (공시 미사용)
+    └─ 모호함             → 사용자에게 범위 재질문
+    │
+    ▼
+한국어 답변 + 출처(공시 접수번호·DART 링크)
+```
+
+---
+
+## 4가지 응답 경로
+
+| 경로 | 사용 시점 | 답변 근거 |
+|---|---|---|
+| `structured_metric` | EPS·매출채권회전율 등 지원 지표의 값 | OpenDART 정형 데이터 직접 조회 (LLM 미사용) |
+| `text_rag` | 특정 회사의 사업·위험·연구개발 등 서술 | 공시 청크 벡터 검색 후 Bedrock이 원문 근거로 서술 |
+| `general` | 유상증자·영업이익 등 일반 금융 개념 | Bedrock의 일반 지식 (공시 미사용) |
+| `clarification` | 회사가 모호하거나 비교 대상이 과다할 때 | 추측 대신 범위 재질문 |
+
+---
+
+## 프로젝트 구조
+
+```
+src/dart_chat/
+├── api.py               # FastAPI 앱, HTTP 엔드포인트, 미들웨어
+├── chat_service.py      # 질의응답 오케스트레이션 (4경로 분기)
+├── routing.py           # LLM 기반 질의 라우터 (공시 필요 여부·회사 해석)
+├── metric_resolver.py   # 정형 재무 지표 조회 (EPS·매출채권회전율)
+├── embeddings.py        # 문장 임베딩 (sentence-transformers)
+├── vector_store.py      # 회사별 NumPy 벡터 검색
+├── bedrock_client.py    # Amazon Bedrock 호출 래퍼
+├── prompts.py           # 라우터·답변 시스템 프롬프트
+├── chunking.py          # 문서 청킹 (경계 인식 분할)
+├── companies.py         # 회사 카탈로그 / 별칭·종목코드 해석
+├── ingestion.py         # OpenDART 수집·파싱 파이프라인
+├── structured_finance.py# 정형 재무 계정/지표 정규화
+├── dart_client.py       # OpenDART API 클라이언트
+├── models.py            # Pydantic 요청/응답 스키마
+├── config.py            # 환경변수 기반 설정
+├── validation.py        # 런타임 데이터 무결성 검증
+├── runtime_packaging.py # 데이터 번들 패키징·체크섬
+└── cli.py               # 빌드/운영 CLI
+
+web/                     # 순수 HTML/CSS/JS 데모 UI + 임베드 위젯
+tests/                   # 오프라인 테스트 (네트워크·AWS 불필요)
+config/                  # 회사 카탈로그(companies.json)
+docs/                    # 아키텍처·배포·연동 상세 문서
+```
+
+**기능별 핵심 위치:**
+
+| 기능 | 파일 |
+|---|---|
+| 질의 라우팅 | [`routing.py`](src/dart_chat/routing.py) → `SourceRouter.route()` |
+| 전체 흐름 제어 | [`chat_service.py`](src/dart_chat/chat_service.py) → `chat()` |
+| 정형 지표 조회 | [`metric_resolver.py`](src/dart_chat/metric_resolver.py) → `detect_metric`, `StructuredMetricRepository` |
+| 임베딩 | [`embeddings.py`](src/dart_chat/embeddings.py) → `SentenceTransformerEmbedder` |
+| 벡터 검색 | [`vector_store.py`](src/dart_chat/vector_store.py) → `search()` |
+| Bedrock 답변 생성 | [`bedrock_client.py`](src/dart_chat/bedrock_client.py) → `converse()` |
+
+---
+
+## 빠른 시작
+
+Python 3.11+ 필요. **mock 모드**는 네트워크·GPU·AWS·실데이터 없이 동작해 UI와 API 흐름을 바로 확인할 수 있습니다.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -e '.[dev]'
 cp .env.example .env
+
 APP_MODE=mock uvicorn dart_chat.api:app --host 0.0.0.0 --port 8000
 ```
 
-브라우저에서 `http://localhost:8000`을 열거나 다음을 확인한다.
+브라우저에서 `http://localhost:8000` 접속, 또는:
 
 ```bash
 curl -fsS http://localhost:8000/api/health
-curl -fsS http://localhost:8000/api/companies
 curl -fsS -X POST http://localhost:8000/api/chat \
   -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"삼성전자와 SK하이닉스의 EPS를 비교해줘."}]}'
+  -d '{"messages":[{"role":"user","content":"삼성전자의 EPS가 몇이야?"}]}'
 ```
 
-mock 응답은 삼성전자·SK하이닉스 픽스처임을 명시하며 OpenDART와 Bedrock을 호출하지 않는다.
-mock API는 코드 내부의 결정적 fixture를 사용하므로 `build-fixtures`가 필요 없다. 별도 fixture build data를 만들 때만 실제 데이터와 격리된 `BUILD_DATA_DIR=/tmp/dart-chat-fixtures python -m dart_chat.cli build-fixtures`를 사용한다.
+**실데이터 + Bedrock 모드**로 실행하려면 검증된 런타임 데이터 번들과 AWS Bedrock 권한이 필요합니다. 상세 절차는 [`docs/TEAM_HANDOFF.md`](docs/TEAM_HANDOFF.md)를 참고하세요.
 
-## 설정
-
-`.env.example`을 복사하되 실제 `.env`와 키 파일은 Git에 추가하지 않는다. 주요 항목은 다음과 같다.
-
-- 수집: `DART_API_KEY`, `BUILD_DATA_DIR`, 요청 지연·timeout·재시도 수
-- 생성: `AWS_REGION`, `BEDROCK_MODEL_ID`; 선택 router/answer 모델 ID는 기본 ID로 fallback
-- 임베딩: `EMBEDDING_MODEL`, `EMBEDDING_MODEL_REVISION`, `EMBEDDING_DEVICE`, 배치 크기
-- 런타임: `RUNTIME_DATA_DIR`, 회사별 top K, 문맥·회사·대화 제한, CORS origin
-- 버전: `APP_VERSION`과 데이터셋 `dart-2023-2025-v1`은 별도로 관리
-
-`EMBEDDING_DEVICE=auto`는 CUDA, 사용 가능한 Apple MPS, CPU 순으로 선택한다. 한 GPU만 노출하려면 `CUDA_VISIBLE_DEVICES=0`처럼 설정한다. Bedrock 운영에는 IAM 역할을 권장하며 브라우저에 어떤 키도 넣지 않는다.
-
-## OpenDART 수집과 색인
-
-OpenDART 공식 API만 사용한다. 키가 없으면 명령은 한국어 안내와 함께 종료하며 라이브 결과를 만들지 않는다.
+### 테스트
 
 ```bash
-python -m dart_chat.cli resolve-companies
-python -m dart_chat.cli crawl --company 005930 --year 2025
-python -m dart_chat.cli crawl-structured --company 005930 --year 2025
-python -m dart_chat.cli parse --company 005930 --year 2025
-python -m dart_chat.cli build-index --company 005930
-python -m dart_chat.cli status
+pytest          # 오프라인 테스트 (네트워크·자격증명 불필요)
+ruff check .    # 정적 검사
 ```
 
-`bootstrap`은 회사 해석, 공시·정형 수집, 파싱, 색인을 순서대로 수행하며 `--company`, `--year`, `--limit`, `--dry-run`, `--force` 필터를 지원한다. 중단 후에는 검증된 파일을 재사용하고 `--force`일 때만 다시 받는다.
+---
 
-전체 수집 전 삼성전자와 SK하이닉스 2025년 파일럿을 완료한 후 실제 용량을 측정한다.
+## API
 
-```bash
-python -m dart_chat.cli storage-preflight
-python -m dart_chat.cli bootstrap
+| Method | 경로 | 설명 |
+|---|---|---|
+| `GET` | `/` | 데모 웹 UI |
+| `GET` | `/api/health` | 서비스·데이터·모델 상태 |
+| `GET` | `/api/companies` | 지원 회사 목록 |
+| `POST` | `/api/chat` | Stateless 대화 요청 |
+
+**요청 예시:**
+
+```json
+{ "messages": [ { "role": "user", "content": "삼성전자와 SK하이닉스의 EPS를 비교해줘" } ] }
 ```
 
-최소 권장 여유는 250GB, 선호 개발 용량은 500GB다. 부족하면 파일럿을 보존하고 전체 수집만 중단한다. 자동 삭제는 하지 않는다.
+**응답 예시(요약):**
 
-## 정형 재무와 텍스트 데이터
-
-계정은 `fnlttSinglAcntAll.json`, 지표는 `fnlttSinglIndx.json`에서 받아 원본 응답과 회사/연도별 정규화 JSONL을 함께 보존한다. EPS는 기본·희석을 구분하고 당기 값을 사용한다. 매출채권회전율은 정확한 활동성 지표만 사용하며 없으면 직접 계산하지 않고 확인 불가로 답한다.
-
-공시 ZIP의 `.xml`, `.html`, `.htm`, `.xhtml`, `.txt`만 텍스트화한다. 스크립트/스타일을 제거하고 한국어, 제목, 단순 행형 표를 최대한 보존한다. 기본 청크는 1,800자, overlap 250자다. E5 passage/query prefix를 임베딩 시점에만 붙이며 원문 청크에는 저장하지 않는다.
-
-## 평가와 품질 확인
-
-```bash
-pytest
-ruff check .
-python -m dart_chat.cli eval-live
+```json
+{
+  "answer": "...",
+  "retrieval_mode": "structured_metric",
+  "companies": [{ "name": "삼성전자", "stock_code": "005930" }],
+  "sources": [{ "source_id": "S1", "report_name": "사업보고서 (2025.12)", "dart_url": "https://dart.fss.or.kr/..." }]
+}
 ```
 
-오프라인 테스트는 fake embedder와 mock client로 회사 별칭, 보고기간, ZIP 경로 순회, 파싱, 청크 ID, NumPy 검색, 지표 CFS/OFS 우선순위, API, 패키징을 결정적으로 확인한다. `eval-live`의 회사 수치는 로컬 원본/정규화 값과 프로그램으로 비교하며 LLM 평가만으로 성공 처리하지 않는다. 자격 증명이 없으면 fixture 결과와 차단된 라이브 단계를 보고서에서 구분한다.
+역할은 `user`/`assistant`만 허용하며, 마지막 메시지는 `user`여야 합니다. 요청 크기·메시지 수 제한과 CORS 허용 origin은 환경변수로 관리합니다.
 
-## 런타임 데이터 패키징
+---
 
-```bash
-python -m dart_chat.cli package-runtime-data --archive
-python -m dart_chat.cli verify-runtime-data \
-  --path releases/dart-runtime-2023-2025-v1/runtime-data
-```
+## 기술 스택
 
-패키저는 `catalog`, 정규화 `structured`, 회사별 `indexes`만 허용 목록으로 복사하고 `dataset_manifest.json`, `checksums.sha256`, 파일 inventory를 만든다. 기존 릴리스를 덮어쓰지 않으며 전체 검증 후 staging 디렉터리를 원자적으로 공개한다. 검증은 체크섬, 필수 파일, 회사/접수/청크 중복, JSON 가독성, 임베딩 dtype·차원·행 수·정규화, 모델 호환성, 원시 ZIP과 명백한 비밀 흔적 부재를 확인한다.
+| 영역 | 사용 기술 |
+|---|---|
+| 백엔드 | Python 3.11, FastAPI, Uvicorn, Pydantic |
+| 임베딩/검색 | sentence-transformers (`multilingual-e5-small`), NumPy 벡터 검색 |
+| LLM | Amazon Bedrock (Claude) |
+| 데이터 | OpenDART API, XBRL 정형 재무, BeautifulSoup/lxml 파싱 |
+| 배포 | Docker (CPU/CUDA 구성), 환경변수 기반 설정 |
+| 품질 | pytest, ruff |
 
-원본과 런타임 분리, rsync·비공개 객체 스토리지·rollback 절차는 [데이터 전송](docs/data-transfer.md)에 있다.
+---
 
-## Docker 배포
+## 데이터셋
 
-CPU가 기본이다.
+빌드 파이프라인으로 수집·정규화한 실제 공시 데이터 규모(2023~2025):
 
-```bash
-export RUNTIME_DATA_HOST_PATH="$PWD/releases/dart-runtime-2023-2025-v1/runtime-data"
-docker compose up --build
-```
+| 항목 | 규모 |
+|---|---|
+| 지원 회사 | 49개 상장사 |
+| 정기공시(사업·반기·분기보고서) | 588건 |
+| 검색용 청크 | 201,344개 |
+| 정규화 재무 계정 | 228,263건 |
+| 정규화 재무 지표 | 29,460건 |
 
-컨테이너는 비-root 사용자, 읽기 전용 root filesystem, capability 제거, `/tmp` tmpfs, 읽기 전용 데이터 마운트와 health check를 사용한다. 모델 캐시는 별도 마운트다. NVIDIA 드라이버와 NVIDIA Container Toolkit이 있는 서버에서는 다음 선택 구성을 쓴다.
+정형 데이터는 IFRS 표준 계정코드(예: `ifrs-full_CurrentAssets`)로 저장되어, 회사별 표기 차이와 무관하게 동일 지표를 조회·계산할 수 있습니다.
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.cuda.yml up --build
-```
+---
 
-정확한 모델 revision을 개발 서버에서 미리 받으려면 `python -m dart_chat.cli prefetch-embedding-model`을 실행한다. Compose는 기본적으로 쓰기 가능한 `model-cache` named volume을 사용한다. 사전 캐시는 `MODEL_CACHE_VOLUME=/절대/경로/model-cache`로 bind mount하며 다른 UID에서도 읽을 수 있어야 한다. 상세 절차는 [배포 문서](docs/deployment.md)에 있다.
+## 개발 노트
 
-## 웹사이트 연결
+- **개발 방식:** AI 코딩 도구(Claude/Codex)를 활용해 구현하고, 생성된 코드를 실제 API 응답·로그·브라우저로 직접 검증하는 절차를 거쳤습니다.
+- **환각 통제:** 가장 위험한 재무 수치는 LLM 경로에서 원천 배제(정형 데이터 직접 조회)하고, 서술형 답변은 원문을 컨텍스트에 두어 검증 가능한 상태로 유지합니다.
+- **빌드/서빙 분리:** 대규모 수집·임베딩을 서빙에서 분리해, 서비스 서버는 완성된 데이터 번들만 읽어 가볍고 안정적으로 동작합니다.
 
-API는 `GET /`, `GET /api/health`, `GET /api/companies`, `POST /api/chat`을 제공한다. 데모는 순수 HTML/CSS/JavaScript이며 임의 답변에 `innerHTML`을 사용하지 않는다. 독립 웹사이트는 JSON 요청을 `fetch()`로 보내고 최근 대화를 매번 포함한다. 같은 도메인 reverse proxy가 권장되며 별도 도메인은 `CORS_ORIGINS`에 정확한 origin을 등록한다. 예제와 오류 처리는 [연동 문서](docs/integration.md)에 있다.
+---
 
-## 지원 범위와 알려진 제한
+## 한계와 향후 계획
 
-49개 회사를 지원하며 보완된 카탈로그에는 POSCO홀딩스, KB금융, NAVER, 신한지주가 포함된다. 실제 OpenDART corpCode 해석 단계에서는 각 6자리 종목코드를 기준으로 검증하고, 누락이나 불일치를 다른 회사로 대체하지 않는다. 회사 해석은 긴 별칭과 명시 종목코드를 우선하며 SK/LG/KT를 긴 회사명 내부에서 오인하지 않는다.
+- **데이터 최신성:** 2023~2025 스냅샷 기반으로, 신규 공시는 수집 파이프라인 재실행 시 반영됩니다(실시간 아님).
+- **지원 범위:** 현재 49개 상장사로 한정.
+- **RAG 검색 품질 (개선 진행 중):** 공시 원문 청킹 시 표지·목차가 노이즈로 섞여 서술형 질의의 검색 정밀도가 떨어지는 것을 진단했습니다. 개선 방향으로 ① 재순위(reranker) 단계 추가 ② 임베딩 모델 업그레이드(BGE-M3) ③ 목차 구조 기반 섹션 청킹(Parent-Child)을 설계했습니다.
 
-전체 목록은 `config/companies.json`이 단일 기준이다: 삼성전자, SK하이닉스, 삼성바이오로직스, LG에너지솔루션, 현대차, 기아, 셀트리온, 삼성SDI, LG화학, 삼성물산, 현대모비스, 하나금융지주, 카카오, 삼성화재, 메리츠금융지주, 고려아연, 포스코퓨처엠, HMM, LG전자, SK텔레콤, 삼성생명, 우리금융지주, 한화에어로스페이스, 크래프톤, KT&G, 두산에너빌리티, SK, 삼성전기, 카카오뱅크, LG, HD현대중공업, 한국전력, HD현대, 기업은행, 아모레퍼시픽, S-Oil, 포스코인터내셔널, 한화오션, 대한항공, 유한양행, KT, SK이노베이션, 삼성에스디에스, 하이브, GS, POSCO홀딩스, KB금융, NAVER, 신한지주.
+---
 
-그 밖의 MVP 제한은 다음과 같다.
-
-- 2023~2025년 최종 정기보고서와 지정 회사만 지원한다.
-- 복잡한 표는 텍스트 구조가 손실될 수 있고 PDF/HWP/이미지/스프레드시트는 검색하지 않는다.
-- OpenDART 정형 API에 없는 지표를 계산하지 않는다.
-- 웹 검색, reranker, 생성 후 grounding verifier가 없다.
-- 인증, rate limiting, 대규모 확장, 모니터링, 완전한 클라우드 배포 인프라는 향후 과제다.
-- 생성 답변은 공시 이해 보조이며 투자 판단이나 추천이 아니다.
-
-문제가 생기면 먼저 runtime 검증 명령을 실행하고, `/api/health`의 데이터셋/모델/device/mode를 확인한다. 모델 접근 거부는 Bedrock region·model access·IAM 권한을, DART 오류는 키 설정·공식 상태 코드·요청 지연을 확인한다. 인덱스 모델/차원 불일치는 설정을 억지로 우회하지 말고 정확한 번들과 모델 cache를 다시 배포한다.
+> ⚠️ 본 서비스는 공시 이해를 돕는 정보 제공 목적이며, 투자 자문이 아닙니다. 중요한 판단 전에는 원문 공시를 확인하세요.
