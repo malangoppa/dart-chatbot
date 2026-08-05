@@ -84,6 +84,14 @@ class Settings:
         ]
     )
     log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
+    # LLM 백엔드 선택: "bedrock"(기본) 또는 "sglang"(로컬 OpenAI 호환 서버)
+    llm_backend: str = field(default_factory=lambda: os.getenv("LLM_BACKEND", "bedrock"))
+    sglang_base_url: str = field(
+        default_factory=lambda: os.getenv("SGLANG_BASE_URL", "http://localhost:30000/v1")
+    )
+    sglang_model_id: str | None = field(
+        default_factory=lambda: os.getenv("SGLANG_MODEL_ID") or None
+    )
 
     def __post_init__(self) -> None:
         if self.app_mode not in {"mock", "bedrock"}:
@@ -97,10 +105,14 @@ class Settings:
 
     @property
     def router_model_id(self) -> str | None:
+        if self.llm_backend == "sglang":
+            return self.sglang_model_id
         return self.bedrock_router_model_id or self.bedrock_model_id
 
     @property
     def answer_model_id(self) -> str | None:
+        if self.llm_backend == "sglang":
+            return self.sglang_model_id
         return self.bedrock_answer_model_id or self.bedrock_model_id
 
 

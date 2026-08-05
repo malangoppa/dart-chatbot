@@ -28,6 +28,100 @@ RECEIVABLE_ALIASES = (
     "매출채권 회전율",
     "매출채권회전율",
 )
+DEBT_RATIO_ALIASES = (
+    "부채비율",
+    "부채 비율",
+    "debt ratio",
+    "debt-to-equity",
+    "debt to equity",
+)
+EQUITY_RATIO_ALIASES = (
+    "자기자본비율",
+    "자기자본 비율",
+    "자기 자본 비율",
+    "equity ratio",
+)
+CURRENT_RATIO_ALIASES = (
+    "유동비율",
+    "유동 비율",
+    "current ratio",
+)
+QUICK_RATIO_ALIASES = (
+    "당좌비율",
+    "당좌 비율",
+    "quick ratio",
+    "acid-test",
+    "acid test",
+)
+
+# 파생 재무비율 정의. 계산은 파이썬이 수행하고 LLM은 관여하지 않는다.
+# inputs: 계산에 필요한 원계정(IFRS 표준 계정 ID). 하나라도 없으면 보류한다.
+# compute: 금액 dict → 비율(%). explain: 계산 과정 문자열(입력값·공식) 생성.
+DERIVED_RATIOS: dict[str, dict[str, Any]] = {
+    "debt_ratio": {
+        "label": "부채비율",
+        "inputs": {
+            "liabilities": "ifrs-full_Liabilities",
+            "equity": "ifrs-full_Equity",
+        },
+        "compute": lambda a: a["liabilities"] / a["equity"] * 100,
+        "explain": lambda a, f: (
+            f"부채총계 {f(a['liabilities'])} ÷ 자본총계 {f(a['equity'])} × 100"
+        ),
+    },
+    "equity_ratio": {
+        "label": "자기자본비율",
+        "inputs": {
+            "equity": "ifrs-full_Equity",
+            "assets": "ifrs-full_Assets",
+        },
+        "compute": lambda a: a["equity"] / a["assets"] * 100,
+        "explain": lambda a, f: (
+            f"자본총계 {f(a['equity'])} ÷ 자산총계 {f(a['assets'])} × 100"
+        ),
+    },
+    "current_ratio": {
+        "label": "유동비율",
+        "inputs": {
+            "current_assets": "ifrs-full_CurrentAssets",
+            "current_liabilities": "ifrs-full_CurrentLiabilities",
+        },
+        "compute": lambda a: a["current_assets"] / a["current_liabilities"] * 100,
+        "explain": lambda a, f: (
+            f"유동자산 {f(a['current_assets'])} ÷ "
+            f"유동부채 {f(a['current_liabilities'])} × 100"
+        ),
+    },
+    "quick_ratio": {
+        "label": "당좌비율",
+        "inputs": {
+            "current_assets": "ifrs-full_CurrentAssets",
+            "inventories": "ifrs-full_Inventories",
+            "current_liabilities": "ifrs-full_CurrentLiabilities",
+        },
+        "compute": lambda a: (
+            (a["current_assets"] - a["inventories"]) / a["current_liabilities"] * 100
+        ),
+        "explain": lambda a, f: (
+            f"(유동자산 {f(a['current_assets'])} − 재고자산 {f(a['inventories'])}) ÷ "
+            f"유동부채 {f(a['current_liabilities'])} × 100"
+        ),
+    },
+    # 매출채권회전율 = 매출액 ÷ 평균 매출채권. 평균 = (당기+전기)/2.
+    # 단위는 % 가 아니라 '회'.
+    "receivables_turnover": {
+        "label": "매출채권회전율",
+        "unit": "회",
+        "inputs": {
+            "revenue": "ifrs-full_Revenue",
+            "receivables": ("ifrs-full_CurrentTradeReceivables", True),  # 평균값
+        },
+        "compute": lambda a: a["revenue"] / a["receivables"],
+        "explain": lambda a, f: (
+            f"매출액 {f(a['revenue'])} ÷ 평균 매출채권 {f(a['receivables'])}"
+        ),
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -47,6 +141,8 @@ class MetricValue:
     basis: str | None
     unit: str | None
     source: dict[str, Any]
+    # 파생 지표의 계산 과정(입력값·공식). 직접 조회 지표는 None.
+    detail: str | None = None
 
 
 def detect_metric(question: str) -> MetricRequest | None:
@@ -55,6 +151,14 @@ def detect_metric(question: str) -> MetricRequest | None:
     year = int(year_match.group(1)) if year_match else None
     if any(alias in folded for alias in RECEIVABLE_ALIASES):
         return MetricRequest("receivables_turnover", year)
+    if any(alias in folded for alias in DEBT_RATIO_ALIASES):
+        return MetricRequest("debt_ratio", year)
+    if any(alias in folded for alias in EQUITY_RATIO_ALIASES):
+        return MetricRequest("equity_ratio", year)
+    if any(alias in folded for alias in QUICK_RATIO_ALIASES):
+        return MetricRequest("quick_ratio", year)
+    if any(alias in folded for alias in CURRENT_RATIO_ALIASES):
+        return MetricRequest("current_ratio", year)
     korean_eps = any(alias in folded for alias in EPS_ALIASES if alias != "eps")
     english_eps = re.search(r"(?<![a-z])eps(?![a-z])", folded) is not None
     if korean_eps or english_eps:
@@ -154,7 +258,10 @@ class StructuredMetricRepository:
 
     def lookup(self, stock_code: str, request: MetricRequest) -> list[MetricValue]:
         accounts, ratios = self._for_company(stock_code)
-        source_records = ratios if request.metric_name == "receivables_turnover" else accounts
+        # 파생 지표(부채비율·매출채권회전율 등)는 계정(accounts)에서 계산한다.
+        source_records = accounts if request.metric_name in DERIVED_RATIOS else (
+            ratios if request.metric_name == "receivables_turnover" else accounts
+        )
         years = sorted(
             {
                 year
@@ -171,6 +278,10 @@ class StructuredMetricRepository:
         if selected_year is None:
             return []
         records = [r for r in source_records if self._year(r) == selected_year and self._annual(r)]
+        if request.metric_name in DERIVED_RATIOS:
+            return self._compute_ratio(
+                request.metric_name, stock_code, records, selected_year
+            )
         if request.metric_name == "receivables_turnover":
             records = [
                 r
@@ -268,3 +379,101 @@ class StructuredMetricRepository:
                 )
             )
         return values
+
+    # ---- 파생 재무비율 (파이썬이 계산, LLM은 관여하지 않음) ----
+
+    @staticmethod
+    def _numeric_amount(raw: Any) -> int | None:
+        if raw in (None, ""):
+            return None
+        try:
+            return int(str(raw).replace(",", ""))
+        except (TypeError, ValueError):
+            try:
+                return int(float(str(raw).replace(",", "")))
+            except (TypeError, ValueError):
+                return None
+
+    @staticmethod
+    def _is_cfs(record: dict[str, Any]) -> bool:
+        raw = str(
+            record.get("fs_div", record.get("financial_statement_division", ""))
+        ).upper()
+        return raw == "CFS" or "연결" in str(record.get("fs_nm", ""))
+
+    def _amount_by_account_id(
+        self, records: list[dict[str, Any]], account_id: str, *, average: bool = False
+    ) -> tuple[int | None, str | None, dict[str, Any] | None]:
+        """계정 ID로 금액을 찾는다. 연결(CFS)을 개별(OFS)보다 우선한다.
+
+        average=True면 (당기+전기)/2 평균을 반환한다(회전율의 평균잔액 등).
+        """
+        ordered = sorted(records, key=lambda r: 0 if self._is_cfs(r) else 1)
+        for record in ordered:
+            if record.get("account_id") != account_id:
+                continue
+            current = self._numeric_amount(
+                record.get("current_amount", record.get("thstrm_amount"))
+            )
+            if current is None:
+                continue
+            basis = "CFS" if self._is_cfs(record) else "OFS"
+            if not average:
+                return current, basis, record
+            prior = self._numeric_amount(
+                record.get("prior_amount", record.get("frmtrm_amount"))
+            )
+            value = (current + prior) // 2 if prior is not None else current
+            return value, basis, record
+        return None, None, None
+
+    @staticmethod
+    def _kor_amount(value: int) -> str:
+        n = abs(int(value))
+        if n >= 10**12:
+            return f"{n / 10**12:.1f}조원"
+        if n >= 10**8:
+            return f"{n / 10**8:.0f}억원"
+        return f"{n:,}원"
+
+    def _compute_ratio(
+        self, metric_name: str, stock_code: str, records: list[dict[str, Any]], year: int
+    ) -> list[MetricValue]:
+        """파생 재무비율을 파이썬으로 계산한다. 필요한 원계정이 없으면 보류한다."""
+        spec = DERIVED_RATIOS[metric_name]
+        # 계산에 필요한 각 항목의 금액을 계정 ID로 조회한다.
+        # inputs 값은 "계정ID"(당기값) 또는 ("계정ID", average) 튜플(평균값) 형태.
+        amounts: dict[str, int] = {}
+        anchor: dict[str, Any] | None = None
+        basis: str | None = None
+        for key, spec_value in spec["inputs"].items():
+            if isinstance(spec_value, tuple):
+                account_id, use_average = spec_value
+            else:
+                account_id, use_average = spec_value, False
+            amount, item_basis, rec = self._amount_by_account_id(
+                records, account_id, average=use_average
+            )
+            if amount is None:
+                return []  # 원계정 누락 → 계산하지 않고 보류 (지어내지 않음)
+            amounts[key] = amount
+            if anchor is None:
+                anchor, basis = rec, item_basis
+        try:
+            ratio = spec["compute"](amounts)
+        except ZeroDivisionError:
+            return []
+        return [
+            MetricValue(
+                stock_code,
+                metric_name,
+                spec["label"],
+                f"{ratio:.1f}",
+                year,
+                str(anchor.get("report_name", anchor.get("report_nm", "사업보고서"))),
+                basis,
+                spec.get("unit", "%"),
+                self._source(anchor),
+                spec["explain"](amounts, self._kor_amount),
+            )
+        ]

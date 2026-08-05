@@ -90,20 +90,9 @@ class ChatService:
 
     def chat(self, request: ChatRequest) -> ChatResponse:
         question = request.messages[-1].content
-        explicit = self.catalog.resolve(question)
-        metric = detect_metric(question)
-        if metric:
-            companies = explicit
-            if not companies:
-                for message in reversed(request.messages[:-1]):
-                    if message.role == "user":
-                        companies = self.catalog.resolve(message.content)
-                        if companies:
-                            break
-            if not companies:
-                return self._clarify("어느 지원 회사의 지표를 확인할까요? 회사명을 알려 주세요.")
-            return self._structured(metric, companies)
 
+        # 라우터가 먼저 질의 의도(intent)를 판단한다. mock 모드에서는 LLM 없이
+        # intent="auto"로 돌아오며, 이때는 아래에서 지표 감지 규칙을 그대로 사용한다.
         decision = self.router.route(question, request.messages)
         if decision.needs_clarification:
             return self._clarify(
@@ -118,6 +107,24 @@ class ChatService:
                 f"한 번에 최대 {max_companies}개 회사를 비교할 수 있습니다. "
                 "회사 범위를 좁혀 주세요."
             )
+
+        # 수치 조회 경로: 값을 묻는 질문일 때만 로컬 정형 데이터를 직접 조회한다.
+        # (숫자는 LLM이 생성하지 않는다.) 뜻을 묻는 질문(definition)은 여기로 오지 않는다.
+        # mock 모드(intent="auto")에서는 지표 단어가 감지되면 값 질문으로 간주한다.
+        intent = getattr(decision, "intent", "auto") or "auto"
+        metric = detect_metric(question)
+        want_value = intent == "metric_value" or (intent == "auto" and metric is not None)
+        if want_value and metric is not None:
+            if not companies:
+                for message in reversed(request.messages[:-1]):
+                    if message.role == "user":
+                        companies = self.catalog.resolve(message.content)
+                        if companies:
+                            break
+            if not companies:
+                return self._clarify("어느 지원 회사의 지표를 확인할까요? 회사명을 알려 주세요.")
+            return self._structured(metric, companies)
+
         if not decision.use_dart:
             return self._general(request)
         if not companies:
@@ -145,10 +152,31 @@ class ChatService:
             return []
         return self.metric_repository.lookup(company.stock_code, metric)
 
+    @staticmethod
+    def _format_amount(raw: str) -> str:
+        """숫자에 천 단위 구분자를 넣는다. 파싱 실패 시 원본을 그대로 둔다."""
+        text = str(raw).replace(",", "").strip()
+        try:
+            if "." in text:
+                return f"{float(text):,.2f}".rstrip("0").rstrip(".")
+            return f"{int(text):,}"
+        except ValueError:
+            return str(raw)
+
+    @staticmethod
+    def _format_unit(unit: str | None) -> str:
+        return "원" if unit == "KRW" else (unit or "")
+
     def _structured(self, metric: MetricRequest, companies: list[Company]) -> ChatResponse:
-        lines: list[str] = [
-            "[모의 데이터]" if self.mock else "OpenDART 정형 재무 데이터 조회 결과입니다."
-        ]
+        missing_names = {
+            "receivables_turnover": "매출채권회전율",
+            "debt_ratio": "부채비율",
+            "equity_ratio": "자기자본비율",
+            "current_ratio": "유동비율",
+            "quick_ratio": "당좌비율",
+        }
+        missing_label = missing_names.get(metric.metric_name, "EPS")
+        blocks: list[str] = []
         sources: list[SourceRef] = []
         # The MVP dataset is bounded to 2023–2025; absent an explicit year the
         # deterministic policy selects the latest target annual period even
@@ -157,25 +185,23 @@ class ChatService:
         for company in companies:
             values = self._lookup(company, metric)
             if not values:
-                if metric.metric_name == "receivables_turnover":
-                    lines.append(
-                        f"- {company.name}: 수집된 OpenDART 정형 재무지표에서 "
-                        "해당 기간의 매출채권회전율을 확인할 수 없습니다."
-                    )
-                else:
-                    lines.append(
-                        f"- {company.name}: 수집된 OpenDART 정형 재무데이터에서 "
-                        "해당 기간의 EPS를 확인할 수 없습니다."
-                    )
+                blocks.append(
+                    f"▸ {company.name}\n"
+                    f"   해당 기간의 {missing_label} 데이터를 확인할 수 없습니다."
+                )
                 continue
             selected_year = values[0].fiscal_year
+            head = values[0]
+            basis = f" · {head.basis} 기준" if head.basis else ""
+            company_lines = [
+                f"▸ {company.name}  ({head.fiscal_year}년 {head.report_name}{basis})"
+            ]
             for value in values:
-                basis = f", {value.basis} 기준" if value.basis else ""
-                unit = f" {value.unit}" if value.unit else ""
-                lines.append(
-                    f"- {company.name}: {value.fiscal_year}년 {value.report_name}{basis} "
-                    f"{value.label} {value.value}{unit}"
-                )
+                amount = self._format_amount(value.value)
+                unit = self._format_unit(value.unit)
+                company_lines.append(f"   · {value.label}  {amount}{unit}")
+                if value.detail:
+                    company_lines.append(f"     {value.detail}")
                 source_data = dict(value.source)
                 source_data.update(
                     {
@@ -185,8 +211,12 @@ class ChatService:
                     }
                 )
                 sources.append(SourceRef(source_id=f"S{len(sources) + 1}", **source_data))
+            blocks.append("\n".join(company_lines))
+        title = "[모의 데이터] " if self.mock else ""
+        title += "OpenDART 정형 재무 데이터 조회 결과"
+        answer = title + "\n\n" + "\n\n".join(blocks)
         return ChatResponse(
-            answer="\n".join(lines),
+            answer=answer,
             use_dart=True,
             retrieval_mode="structured_metric",
             metric_name=metric.metric_name,

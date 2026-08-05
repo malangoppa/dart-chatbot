@@ -71,6 +71,9 @@ class RouteDecision(BaseModel):
     rewritten_question: str
     needs_clarification: bool = False
     clarification_question: str | None = None
+    # 질의 의도: metric_value(수치 조회) | definition(용어 뜻) |
+    # descriptive(회사 공시 서술) | general(일반 개념) | auto(미분류/mock)
+    intent: str = "auto"
 
 
 class HealthResponse(BaseModel):

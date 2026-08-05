@@ -111,13 +111,20 @@ def _build_service(settings: Settings, catalog: CompanyCatalog) -> tuple[ChatSer
         embedding_revision=settings.embedding_model_revision or "",
         cache_size=settings.index_cache_size,
     )
-    bedrock = BedrockClient(settings)
+    # LLM 백엔드 선택: sglang(로컬 무료 모델) 또는 bedrock(AWS).
+    # 두 클라이언트 모두 동일한 converse() 인터페이스를 제공한다.
+    if settings.llm_backend == "sglang":
+        from .sglang_client import SGLangClient
+
+        llm_client: Any = SGLangClient(settings)
+    else:
+        llm_client = BedrockClient(settings)
     repository = StructuredMetricRepository(settings.runtime_data_dir)
     return (
         ChatService(
             settings,
             catalog=catalog,
-            bedrock=bedrock,
+            bedrock=llm_client,
             metric_repository=repository,
             retriever=store,
         ),

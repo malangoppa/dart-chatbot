@@ -24,7 +24,9 @@
 ## 주요 특징
 
 - **수치 무결성** — EPS, 매출채권회전율 등 지원 지표는 LLM이 아니라 OpenDART 정형 데이터(XBRL)에서 직접 조회합니다. 데이터가 없으면 값을 추정하지 않고 명시적으로 보류합니다. 기본/희석 EPS를 구분하고, 연결(CFS) 기준을 우선하며 없을 때만 개별(OFS)로 대체합니다.
-- **LLM 라우팅** — 라우터가 질의를 분석해 공시 데이터가 필요한 회사별 질문과 일반 금융 개념 질문을 구분하고, 지원 회사만 대상으로 삼습니다.
+- **파생 재무비율 계산** — 부채비율·자기자본비율·유동비율·당좌비율·매출채권회전율을 IFRS 표준 계정코드로 회사 무관하게 조회한 뒤 **파이썬 코드로 계산**하고, 계산 과정(입력값·공식)을 함께 제시합니다. 필요한 원계정이 없으면 계산하지 않고 보류합니다. 지표 정의를 데이터 테이블로 분리해 새 지표를 몇 줄로 추가할 수 있습니다.
+- **의도 기반 라우팅** — LLM 라우터가 질의 의도(수치 조회 / 용어 정의 / 공시 서술 / 일반 개념)를 분류해 답변 경로를 결정합니다. 같은 지표라도 "EPS가 뭐야?"(정의)와 "삼성전자 EPS"(수치)를 구분합니다.
+- **LLM 백엔드 추상화** — 답변 생성을 `converse()` 인터페이스로 추상화해, AWS Bedrock과 로컬 오픈소스 LLM(sglang 서빙)을 환경변수(`LLM_BACKEND`)만으로 교체할 수 있습니다.
 - **근거 기반 서술** — 회사별 벡터 인덱스에서 공시 청크를 검색하고, 원문을 근거로만 답합니다. 문맥에 없는 사실은 답하지 않습니다.
 - **이식성** — 임베딩은 정규화된 NumPy `float32` 배열이라 GPU에서 만든 인덱스를 CPU 서버에서 그대로 읽을 수 있습니다.
 - **Stateless API** — FastAPI 기반. 대화 맥락은 클라이언트가 관리하고 매 요청에 함께 전송합니다.
@@ -39,7 +41,8 @@
 [빌드 서버]  OpenDART 수집 → 파싱 → 청킹 → 임베딩 → 인덱스/정형 데이터 번들
                                                           │ (읽기 전용)
                                                           ▼
-[서빙 서버]  질문 → 라우팅 → 정형 조회 or 벡터 검색 → Amazon Bedrock 답변 생성
+[서빙 서버]  질문 → 의도 라우팅 → 정형 조회 or 벡터 검색 → LLM 답변 생성
+                                              (Bedrock 또는 로컬 오픈소스 LLM)
 ```
 
 **질의 처리 흐름:**
@@ -53,10 +56,10 @@
     ▼
 LLM 라우터 + 규칙 기반 분기
     │
-    ├─ 지원 지표(EPS 등) → 정형 데이터 직접 조회 (LLM 미사용)
-    ├─ 회사별 서술 질문   → 벡터 검색 → 원문 근거로 Bedrock 답변
-    ├─ 일반 개념          → Bedrock 지식으로 설명 (공시 미사용)
-    └─ 모호함             → 사용자에게 범위 재질문
+    ├─ 수치 조회 → 정형 데이터 직접 조회 / 파생비율 파이썬 계산 (LLM 미사용)
+    ├─ 공시 서술 → 벡터 검색 → 원문 근거로 LLM 답변
+    ├─ 일반 개념 → LLM 지식으로 설명 (공시 미사용)
+    └─ 모호함    → 사용자에게 범위 재질문
     │
     ▼
 한국어 답변 + 출처(공시 접수번호·DART 링크)
@@ -68,9 +71,9 @@ LLM 라우터 + 규칙 기반 분기
 
 | 경로 | 사용 시점 | 답변 근거 |
 |---|---|---|
-| `structured_metric` | EPS·매출채권회전율 등 지원 지표의 값 | OpenDART 정형 데이터 직접 조회 (LLM 미사용) |
-| `text_rag` | 특정 회사의 사업·위험·연구개발 등 서술 | 공시 청크 벡터 검색 후 Bedrock이 원문 근거로 서술 |
-| `general` | 유상증자·영업이익 등 일반 금융 개념 | Bedrock의 일반 지식 (공시 미사용) |
+| `structured_metric` | EPS·부채비율·매출채권회전율 등 지표의 값 | 정형 데이터 직접 조회 / 파생비율은 파이썬 계산 (LLM 미사용) |
+| `text_rag` | 특정 회사의 사업·위험·연구개발 등 서술 | 공시 청크 벡터 검색 후 LLM이 원문 근거로 서술 |
+| `general` | 유상증자·EPS 정의 등 일반 금융 개념 | LLM의 일반 지식 (공시 미사용) |
 | `clarification` | 회사가 모호하거나 비교 대상이 과다할 때 | 추측 대신 범위 재질문 |
 
 ---
@@ -82,10 +85,11 @@ src/dart_chat/
 ├── api.py               # FastAPI 앱, HTTP 엔드포인트, 미들웨어
 ├── chat_service.py      # 질의응답 오케스트레이션 (4경로 분기)
 ├── routing.py           # LLM 기반 질의 라우터 (공시 필요 여부·회사 해석)
-├── metric_resolver.py   # 정형 재무 지표 조회 (EPS·매출채권회전율)
+├── metric_resolver.py   # 정형 지표 조회 + 파생 재무비율 계산 (부채비율 등)
 ├── embeddings.py        # 문장 임베딩 (sentence-transformers)
 ├── vector_store.py      # 회사별 NumPy 벡터 검색
 ├── bedrock_client.py    # Amazon Bedrock 호출 래퍼
+├── sglang_client.py     # 로컬 오픈소스 LLM(sglang) 호출 래퍼 (Bedrock 대체)
 ├── prompts.py           # 라우터·답변 시스템 프롬프트
 ├── chunking.py          # 문서 청킹 (경계 인식 분할)
 ├── companies.py         # 회사 카탈로그 / 별칭·종목코드 해석
@@ -110,10 +114,10 @@ docs/                    # 아키텍처·배포·연동 상세 문서
 |---|---|
 | 질의 라우팅 | [`routing.py`](src/dart_chat/routing.py) → `SourceRouter.route()` |
 | 전체 흐름 제어 | [`chat_service.py`](src/dart_chat/chat_service.py) → `chat()` |
-| 정형 지표 조회 | [`metric_resolver.py`](src/dart_chat/metric_resolver.py) → `detect_metric`, `StructuredMetricRepository` |
+| 정형 지표·파생비율 | [`metric_resolver.py`](src/dart_chat/metric_resolver.py) → `detect_metric`, `_compute_ratio`, `DERIVED_RATIOS` |
 | 임베딩 | [`embeddings.py`](src/dart_chat/embeddings.py) → `SentenceTransformerEmbedder` |
 | 벡터 검색 | [`vector_store.py`](src/dart_chat/vector_store.py) → `search()` |
-| Bedrock 답변 생성 | [`bedrock_client.py`](src/dart_chat/bedrock_client.py) → `converse()` |
+| LLM 답변 생성 | [`bedrock_client.py`](src/dart_chat/bedrock_client.py) / [`sglang_client.py`](src/dart_chat/sglang_client.py) → `converse()` |
 
 ---
 
@@ -186,7 +190,7 @@ ruff check .    # 정적 검사
 |---|---|
 | 백엔드 | Python 3.11, FastAPI, Uvicorn, Pydantic |
 | 임베딩/검색 | sentence-transformers (`multilingual-e5-small`), NumPy 벡터 검색 |
-| LLM | Amazon Bedrock (Claude) |
+| LLM | Amazon Bedrock (Claude) / 로컬 오픈소스 LLM (sglang 서빙, 예: Qwen) — `LLM_BACKEND`로 선택 |
 | 데이터 | OpenDART API, XBRL 정형 재무, BeautifulSoup/lxml 파싱 |
 | 배포 | Docker (CPU/CUDA 구성), 환경변수 기반 설정 |
 | 품질 | pytest, ruff |
